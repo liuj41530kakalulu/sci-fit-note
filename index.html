@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>循证健身训练笔记</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Deload 警告横幅 -->
+  <div id="deload-banner" class="hidden" role="alert" aria-live="polite"></div>
+
+  <div id="layout">
+    <!-- 桌面端侧边栏 -->
+    <nav id="sidebar" aria-label="主导航">
+      <div class="brand">训练笔记</div>
+      <div class="nav-links">
+        <button class="nav-btn active" data-tab="record">记录</button>
+        <button class="nav-btn" data-tab="suggest">建议</button>
+        <button class="nav-btn" data-tab="analysis">分析</button>
+      </div>
+      <div class="sidebar-footer">
+        <button id="btn-export" class="tool-btn">导出 JSON</button>
+        <label class="tool-btn import-label" for="file-import">导入 JSON</label>
+        <input type="file" id="file-import" accept=".json" aria-label="导入 JSON 文件">
+        <button id="btn-settings" class="tool-btn">设置</button>
+      </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main id="content" tabindex="-1">
+      <section id="tab-record" class="tab active" aria-label="训练记录">
+        <!-- 今日训练焦点（JS 动态填充） -->
+        <div id="today-focus-wrap"></div>
+        <!-- 工具栏：静态 HTML，不随渲染重建 -->
+        <div class="record-toolbar">
+          <button class="primary-btn" id="btn-new-session">开始训练</button>
+          <button class="secondary-btn" id="btn-exercises">动作库</button>
+          <button class="cardio-btn" id="btn-cardio">记录有氧</button>
+        </div>
+        <!-- 当前进行中的训练（局部刷新） -->
+        <div id="active-sess-wrap"></div>
+        <!-- 历史记录列表（独立刷新） -->
+        <div id="sess-history"></div>
+      </section>
+      <section id="tab-suggest" class="tab hidden" aria-label="加重建议"></section>
+      <section id="tab-analysis" class="tab hidden" aria-label="数据分析"></section>
+    </main>
+  </div>
+
+  <!-- 移动端底部导航 -->
+  <nav id="bottom-nav" aria-label="底部导航">
+    <button class="nav-btn active" data-tab="record">记录</button>
+    <button class="nav-btn" data-tab="suggest">建议</button>
+    <button class="nav-btn" data-tab="analysis">分析</button>
+  </nav>
+
+  <!-- 术语解释（底部常驻） -->
+  <section id="glossary">
+    <details class="glossary-panel">
+      <summary class="glossary-summary">术语解释 <span class="glossary-arrow">▾</span></summary>
+      <div class="glossary-grid">
+        <div class="glossary-item">
+          <div class="glossary-term">RM<span class="glossary-full">最大重复次数</span></div>
+          <div class="glossary-desc">做某个重量能完成的最多次数。"10RM"就是你用某个重量刚好能做 10 次、第 10 次基本力竭的重量。常用来描述训练强度，如"用 75% RM 做 3 组"。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">e1RM<span class="glossary-full">预测最大力量</span></div>
+          <div class="glossary-desc">根据你做的重量和次数，用 Epley / Brzycki 公式推算你"理论上最多能举一次"的重量。不需要真的测 1RM，用来纵向追踪力量增长。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">RIR<span class="glossary-full">剩余次数</span></div>
+          <div class="glossary-desc">你做完这组后，还能再撑几次才会力竭。RIR = 0 就是已到力竭；RIR = 2 表示还能再做 2 下。RIR 越低刺激越强，但恢复需求也越高。建议训练组保持 RIR 1–3。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">EV<span class="glossary-full">有效组数</span></div>
+          <div class="glossary-desc">衡量训练质量的指标。RIR ≤ 2 的组贡献更完整的 EV。科学建议每个肌群每周 EV 在 10–20 之间——低于 10 刺激不足，超过 20 身体来不及恢复。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">ROM<span class="glossary-full">活动幅度</span></div>
+          <div class="glossary-desc">动作的活动范围。1.0 = 全程（最大幅度）；0.7 = 约七成幅度。更大的 ROM 通常带来更好的肌肉刺激，但受伤期或器械限制时可适当降低。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">Deload<span class="glossary-full">减量训练</span></div>
+          <div class="glossary-desc">刻意降低训练量或强度的恢复周，通常每 4–8 周安排一次。疲劳积累后的 Deload 可以让神经和肌肉充分恢复，之后往往能突破个人纪录。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">增肌区间</div>
+          <div class="glossary-desc">每组 6–12 次，强度约 65–80% 1RM，组间休息 60–120 秒。这个区间对肌肉肥大（体积增加）的刺激最均衡，也是大多数健身者的核心区间。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">增力区间</div>
+          <div class="glossary-desc">每组 1–5 次，强度 ≥ 85% 1RM，组间休息 3–5 分钟。侧重提升神经募集效率和最大力量。重量大、风险高，建议有扎实技术基础后再使用。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">减脂区间</div>
+          <div class="glossary-desc">每组 12–20 次，强度约 50–65% 1RM，组间休息控制在 30–60 秒。高次数提升代谢消耗，配合热量赤字效果更佳。保住肌肉是减脂期的核心任务。</div>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">渐进超负荷</div>
+          <div class="glossary-desc">持续给肌肉施加更高的刺激——增加重量、次数或组数。这是力量和肌肉增长的根本驱动力。本 App 的加重建议就是帮你系统地执行渐进超负荷。</div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 弹窗 -->
+  <div id="modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-box">
+      <div id="modal-header">
+        <span id="modal-title"></span>
+        <button id="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+</div>
+<script src="chart.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
